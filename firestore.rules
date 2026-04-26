@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper functions ──────────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isHotelOwner() {
+      return getUserRole() == 'hotel';
+    }
+
+    function isHotelOwnerOf(hotelId) {
+      return get(/databases/$(database)/documents/hotels/$(hotelId)).data.ownerId == request.auth.uid;
+    }
+
+    // ── Users collection ──────────────────────────────────────────────────────
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // ── Hotels collection ─────────────────────────────────────────────────────
+
+    match /hotels/{hotelId} {
+      // Anyone signed in can read hotel listings
+      allow read: if isSignedIn();
+
+      // Only hotel owners can create hotels (and only for themselves)
+      allow create: if isSignedIn()
+        && isHotelOwner()
+        && request.resource.data.ownerId == request.auth.uid;
+
+      // Only the owner of this hotel can update it
+      allow update: if isSignedIn()
+        && isHotelOwnerOf(hotelId);
+
+      // No deletions (soft-delete via isOpen flag instead)
+      allow delete: if false;
+    }
+
+    // ── Categories collection ─────────────────────────────────────────────────
+
+    match /categories/{categoryId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && isHotelOwnerOf(request.resource.data.hotelId);
+
+      allow update: if isSignedIn()
+        && isHotelOwnerOf(resource.data.hotelId);
+
+      allow delete: if isSignedIn()
+        && isHotelOwnerOf(resource.data.hotelId);
+    }
+
+    // ── Food items collection ─────────────────────────────────────────────────
+
+    match /food_items/{foodId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && isHotelOwnerOf(request.resource.data.hotelId);
+
+      allow update: if isSignedIn()
+        && isHotelOwnerOf(resource.data.hotelId);
+
+      allow delete: if isSignedIn()
+        && isHotelOwnerOf(resource.data.hotelId);
+    }
+
+    // ── Reviews collection ────────────────────────────────────────────────────
+
+    match /reviews/{reviewId} {
+      allow read: if isSignedIn();
+
+      // Any signed-in customer can create a review
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
+
+      // Users can only delete their own reviews
+      allow delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+
+      // No edits after submission
+      allow update: if false;
+    }
+
+    // ── Favorites collection ──────────────────────────────────────────────────
+
+    match /favorites/{favoriteId} {
+      allow read, write: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
+    }
+  }
+}
