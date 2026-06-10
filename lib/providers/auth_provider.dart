@@ -27,11 +27,14 @@ class AuthProvider extends ChangeNotifier {
       if (firebaseUser == null) {
         _user = null;
         _status = AuthStatus.unauthenticated;
-      } else {
+        notifyListeners();
+      } else if (_user == null) {
         _user = await _authService.getUserById(firebaseUser.uid);
-        _status = AuthStatus.authenticated;
+        if (_user != null) {
+          _status = AuthStatus.authenticated;
+          notifyListeners();
+        }
       }
-      notifyListeners();
     });
   }
 
@@ -52,9 +55,15 @@ class AuthProvider extends ChangeNotifier {
         password: password,
         role: role,
       );
-      _status = AuthStatus.authenticated;
+      if (_user != null) {
+        _status = AuthStatus.authenticated;
+        notifyListeners();
+        return true;
+      }
+      _errorMessage = "Failed to create user profile in database.";
+      _status = AuthStatus.error;
       notifyListeners();
-      return true;
+      return false;
     } catch (e) {
       _errorMessage = _parseError(e.toString());
       _status = AuthStatus.error;
@@ -97,12 +106,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   String _parseError(String error) {
-    if (error.contains('user-not-found')) return 'No user found with this email.';
-    if (error.contains('wrong-password')) return 'Incorrect password.';
+    if (error.contains('permission-denied')) return 'Firestore Permission Denied. Check your rules.';
+    if (error.contains('network-request-failed')) return 'Network error. Check connection.';
     if (error.contains('email-already-in-use')) return 'Email already in use.';
-    if (error.contains('weak-password')) return 'Password is too weak.';
-    if (error.contains('invalid-email')) return 'Invalid email address.';
-    if (error.contains('network-request-failed')) return 'Network error. Check your connection.';
-    return 'Something went wrong. Please try again.';
+    
+    // Return the actual error message from Firebase for debugging
+    return error.split(']').last.trim();
   }
 }

@@ -59,10 +59,12 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         );
       }
     } else {
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(auth.errorMessage ?? 'Signup failed'),
+          content: Text(auth.errorMessage ?? 'Signup failed. Check Firestore Rules.'),
           backgroundColor: AppTheme.errorRed,
+          behavior: SnackBarBehavior.floating,
         ),
       );
     }
@@ -86,7 +88,6 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 16),
-
               Text(
                 'Who Are You?',
                 style: Theme.of(context).textTheme.displayMedium,
@@ -96,9 +97,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                 'Choose your role to get the right experience',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-
               const SizedBox(height: 48),
-
               _RoleCard(
                 emoji: '🧑‍🍳',
                 title: 'Food Explorer',
@@ -106,9 +105,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                 isSelected: _selectedRole == 'customer',
                 onTap: () => setState(() => _selectedRole = 'customer'),
               ),
-
               const SizedBox(height: 16),
-
               _RoleCard(
                 emoji: '🏪',
                 title: 'Restaurant Owner',
@@ -116,9 +113,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                 isSelected: _selectedRole == 'hotel',
                 onTap: () => setState(() => _selectedRole = 'hotel'),
               ),
-
               const Spacer(),
-
               Consumer<AuthProvider>(
                 builder: (_, auth, __) => LoadingButton(
                   isLoading: auth.status == AuthStatus.loading,
@@ -126,7 +121,6 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                   onPressed: _selectedRole.isEmpty ? null : _createAccount,
                 ),
               ),
-
               const SizedBox(height: 32),
             ],
           ),
@@ -160,7 +154,7 @@ class _RoleCard extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppTheme.primaryOrange.withValues(alpha: 0.08)
+              ? AppTheme.primaryOrange.withOpacity(0.08)
               : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
@@ -170,14 +164,14 @@ class _RoleCard extends StatelessWidget {
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: AppTheme.primaryOrange.withValues(alpha: 0.15),
+                    color: AppTheme.primaryOrange.withOpacity(0.15),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   )
                 ]
               : [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
+                    color: Colors.black.withOpacity(0.04),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   )
@@ -190,7 +184,7 @@ class _RoleCard extends StatelessWidget {
               height: 64,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppTheme.primaryOrange.withValues(alpha: 0.12)
+                    ? AppTheme.primaryOrange.withOpacity(0.12)
                     : AppTheme.lightGray,
                 borderRadius: BorderRadius.circular(16),
               ),

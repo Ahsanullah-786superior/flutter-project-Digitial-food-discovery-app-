@@ -142,7 +142,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: lightGray,
-        selectedColor: primaryOrange.withValues(alpha: 0.15),
+        selectedColor: primaryOrange.withOpacity(0.15),
         labelStyle: GoogleFonts.nunito(fontSize: 13, fontWeight: FontWeight.w600),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(
